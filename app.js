@@ -18,6 +18,7 @@ import {
   todayKey,
 } from './scripts/performance-store.js';
 import { playSoundEffect } from './scripts/sound-effects.js';
+import { createTimelineView } from './scripts/timeline.js';
 
 const timerPane = document.querySelector('.timer-pane');
 const timerDisplay = document.querySelector('#timer-display');
@@ -43,6 +44,8 @@ const loginForm = document.querySelector('#login-form');
 const loginName = document.querySelector('#login-name');
 const historyTotal = document.querySelector('#history-total');
 const miniChartButton = document.querySelector('#mini-chart-button');
+const sessionCountButton = document.querySelector('#session-count');
+let chartOpener = miniChartButton;
 const hourGrid = document.querySelector('#hour-grid');
 const activityPopover = document.querySelector('#activity-popover');
 let inspectedActivityCell = null;
@@ -84,6 +87,17 @@ let editingTimer = false;
 let timerProgressPathLength = 0;
 let timerProgressWidth = 0;
 let timerProgressHeight = 0;
+let timelineView = null;
+
+function updateTimeline() {
+  timelineView?.update({
+    duration: timerDuration,
+    remaining: timerRemaining,
+    endsAt: timerEndsAt,
+    running: timerInterval !== null,
+    status: timerStatus.textContent,
+  });
+}
 
 let audioContext = null;
 let metroTimer = null;
@@ -213,6 +227,7 @@ function updateTimerProgress() {
   timerProgressLine.style.strokeDasharray = `${visibleLength} ${timerProgressPathLength}`;
   timerProgressLine.style.strokeDashoffset = 0;
   timerLinearProgressBar.style.transform = `scaleX(${remainingProgress.toFixed(4)})`;
+  updateTimeline();
 }
 
 function exitTimerEditMode() {
@@ -259,6 +274,9 @@ function setToggleState(
 }
 
 function stopTimer(label = 'Paused') {
+  if (timelineView && timerInterval && label !== 'Done') {
+    timerRemaining = Math.max(0, (timerEndsAt - Date.now()) / 1000);
+  }
   window.clearInterval(timerInterval);
   timerInterval = null;
   timerStatus.textContent = label;
@@ -269,6 +287,7 @@ function stopTimer(label = 'Paused') {
     stopMetronome();
     metronomeStartedByTimer = false;
   }
+  updateTimeline();
 }
 
 function tickTimer() {
@@ -769,6 +788,11 @@ function renderPerformance() {
   renderChartHistory();
   const entryCount = entriesForDay(todayKey()).length;
   historyTotal.textContent = `${entryCount} ${entryCount === 1 ? 'entry' : 'entries'}`;
+  if (sessionCountButton) {
+    const countLabel = `${entryCount} ${entryCount === 1 ? 'session' : 'sessions'}`;
+    sessionCountButton.textContent = countLabel;
+    sessionCountButton.setAttribute('aria-label', `View analytics, ${countLabel} today`);
+  }
   miniChartButton.setAttribute(
     'aria-label',
     `Open activity history, ${entryCount} ${entryCount === 1 ? 'entry' : 'entries'} today, ${formatTickCount(todayConfig.total)} worked`,
@@ -831,16 +855,16 @@ function hideChartHover(svg) {
   svg.querySelector('.chart-hover')?.classList.remove('is-visible');
 }
 
-function addPerformanceMark(type = 'work') {
+function addPerformanceMark(type = 'work', time = Date.now()) {
   ensureTodayPerformanceMarks();
   achievements.refresh();
   if (type === 'break' || type === 'meeting') {
     const key = todayKey();
     const days = type === 'break' ? breakDays : meetingDays;
     days[key] = days[key] || [];
-    days[key].push(Date.now());
+    days[key].push(time);
   } else {
-    performanceMarks.push(Date.now());
+    performanceMarks.push(time);
   }
   storePerformanceDays();
   renderPerformance();
@@ -855,6 +879,7 @@ function removePerformanceMark() {
   if (latest.type === 'break') breakDays[todayKey()].pop();
   else if (latest.type === 'meeting') meetingDays[todayKey()].pop();
   else performanceMarks.pop();
+  timelineView?.removeSession(latest.type, latest.time);
   storePerformanceDays();
   renderPerformance();
   playSoundEffect('whisper');
@@ -896,11 +921,13 @@ function createLocalAccount() {
   playSoundEffect('success');
 }
 
-function openChartModal() {
+function openChartModal(event) {
+  chartOpener = event?.currentTarget || miniChartButton;
   hideActivityPopover();
   window.clearTimeout(chartCloseTimer);
   renderModalChart();
   chartModal.hidden = false;
+  sessionCountButton?.setAttribute('aria-expanded', 'true');
   window.requestAnimationFrame(() => {
     chartModal.classList.add('is-open');
   });
@@ -912,10 +939,11 @@ function closeChartModal() {
   if (chartModal.hidden) return;
 
   chartModal.classList.remove('is-open');
+  sessionCountButton?.setAttribute('aria-expanded', 'false');
   chartCloseTimer = window.setTimeout(() => {
     chartModal.hidden = true;
   }, CHART_PANEL_TRANSITION_MS);
-  miniChartButton.focus();
+  chartOpener.focus();
   playSoundEffect('droplet');
 }
 
@@ -1149,7 +1177,10 @@ loginModal.addEventListener('click', (event) => {
     closeLoginModal();
   }
 });
-miniChartButton.addEventListener('click', openChartModal);
+miniChartButton.addEventListener('click', (event) => {
+  if (chartModal.hidden) openChartModal(event);
+});
+sessionCountButton?.addEventListener('click', openChartModal);
 hourGrid.addEventListener('pointerover', (event) => {
   const cell = event.target.closest('.hour-cell');
   if (cell && event.pointerType !== 'touch') showActivityPopover(cell);
@@ -1259,3 +1290,15 @@ setSoundMode(readStoredValue('focusway.soundMode') || 'metronome', { playFeedbac
 renderPerformance();
 
 const achievements = createAchievements(() => performanceDays);
+
+if (document.body.dataset.layout === 'timeline') {
+  // Keep the existing timer, sound, local account, and logging behavior shared.
+  timelineView = createTimelineView({
+    onComplete: addPerformanceMark,
+    onTypeChange: () => timerReset.click(),
+  });
+  updateTimeline();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && timerInterval) tickTimer();
+  });
+}

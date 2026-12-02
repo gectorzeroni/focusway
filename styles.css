@@ -1316,6 +1316,9 @@ button:active:not(:disabled) {
 }
 .top-bar { padding: 18px 0; min-height: 78px; grid-template-columns: 1fr 1fr; }
 .top-bar-right { position: static; }
+.layout-link { margin-left: auto; color: var(--muted); font-size: 12px; text-decoration: none; white-space: nowrap; }
+.layout-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.top-bar-right .layout-link + .performance-date + .achievements-button { margin-left: 16px; }
 .performance-date { position: absolute; grid-column: 1 / -1; left: 50%; transform: translateX(-50%); }
 .achievements-button { margin-left: auto; }
 .timer-pane {
