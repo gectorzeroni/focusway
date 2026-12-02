@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Focusway / Timeline</title>
+    <link rel="icon" href="./Favicon%20pack/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./Favicon%20pack/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./Favicon%20pack/favicon-16x16.png" />
+    <link rel="apple-touch-icon" href="./Favicon%20pack/apple-touch-icon.png" />
+    <link rel="manifest" href="./site.webmanifest" />
+    <link rel="stylesheet" href="./styles.css?v=main-screen-redesign" />
+    <link rel="stylesheet" href="./timeline.css" />
+  </head>
+  <body data-layout="timeline">
+    <main class="app" aria-label="Timer and sound workspace">
+      <header class="top-bar">
+        <button class="login-button" id="login-button" type="button">Log in</button>
+        <div class="top-bar-right"><time class="performance-date" id="performance-date"></time><button id="achievements-button" class="achievements-button" type="button" aria-haspopup="dialog" aria-controls="achievements-dialog">Achievements<span class="achievement-dot" aria-hidden="true"></span></button></div>
+      </header>
+
+      <section class="pane timer-pane left-panel" aria-labelledby="timer-title">
+        <svg class="timer-progress" aria-hidden="true">
+          <path class="timer-progress-track" />
+          <path class="timer-progress-line" />
+        </svg>
+
+        <header class="pane-header">
+          <h1 id="timer-title">Timer</h1>
+          <span class="status" id="timer-status">Ready</span>
+        </header>
+
+        <div class="preset-tabs" role="tablist" aria-label="Timer presets">
+          <button class="preset-tab" type="button" data-preset-minutes="5">5 min</button>
+          <button class="preset-tab" type="button" data-preset-minutes="10">10 min</button>
+          <button class="preset-tab" type="button" data-preset-minutes="30">30 min</button>
+        </div>
+
+        <div class="timer-row">
+          <div
+            class="readout timer-editor"
+            id="timer-display"
+            role="textbox"
+            aria-label="Timer duration, enter minutes or minutes and seconds"
+            aria-live="polite"
+            aria-multiline="false"
+            contenteditable="true"
+            inputmode="numeric"
+            spellcheck="false"
+          >30:00</div>
+
+          <footer class="controls">
+            <button class="control play-toggle" id="timer-toggle" type="button" aria-label="Start timer" aria-pressed="false">
+              <span class="symbol" aria-hidden="true">
+                <span class="symbol-icon play-icon"></span>
+                <span class="symbol-icon pause-icon"></span>
+              </span>
+              <span class="control-label">Start</span>
+            </button>
+            <button class="control" id="timer-reset" type="button" aria-label="Reset timer">
+              <span class="symbol" aria-hidden="true">↻</span>
+              <span class="control-label">Reset</span>
+            </button>
+          </footer>
+        </div>
+
+        <div class="timer-linear-progress" aria-hidden="true">
+          <span></span>
+        </div>
+
+        <div class="stepper" aria-label="Adjust timer minutes">
+          <button class="icon-button" id="timer-minus" type="button" aria-label="Subtract one minute">−</button>
+          <span>Minutes</span>
+          <button class="icon-button" id="timer-plus" type="button" aria-label="Add one minute">+</button>
+        </div>
+      </section>
+
+      <section class="pane metronome-pane left-panel" aria-labelledby="sound-title">
+        <header class="pane-header">
+          <h1 id="sound-title">Sound</h1>
+          <span class="status" id="metro-status">Silent</span>
+        </header>
+
+        <button class="sound-settings-trigger" id="sound-settings-trigger" type="button" aria-label="Sound settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="sound-popover">Sound settings</button>
+        <div class="sound-panel is-selected" id="metronome-panel" role="tabpanel" aria-labelledby="metronome-tab">
+          <button class="beats" id="sound-sticks" type="button" aria-label="Choose sound source and tempo" aria-haspopup="dialog" aria-expanded="false" aria-controls="sound-popover">
+            <span class="beat active"><span></span></span>
+            <span class="beat"><span></span></span>
+            <span class="beat"><span></span></span>
+            <span class="beat"><span></span></span>
+            <span class="beat"><span></span></span>
+            <span class="beat"><span></span></span>
+            <span class="beat"><span></span></span>
+            <span class="beat"><span></span></span>
+          </button>
+          <div class="controls metro-controls">
+            <button class="control play-toggle" id="metro-toggle" type="button" aria-label="Start metronome" aria-pressed="false">
+              <span class="symbol" aria-hidden="true"><span class="symbol-icon play-icon"></span><span class="symbol-icon pause-icon"></span></span>
+              <span class="control-label">Start</span>
+            </button>
+          </div>
+        </div>
+        <div class="sound-panel music-panel" id="music-panel" role="tabpanel" aria-labelledby="music-tab" hidden>
+          <div class="spotify-stage">
+            <iframe id="spotify-frame" title="Spotify player" src="https://open.spotify.com/embed/track/6rqhFgbbKwnb9MLmUQDhG6?utm_source=generator" width="100%" height="152" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+          </div>
+        </div>
+        <div class="sound-popover" id="sound-popover" role="dialog" aria-label="Sound settings" hidden>
+          <div class="mode-switch" role="tablist" aria-label="Sound source">
+            <button class="mode-button is-selected" id="metronome-tab" type="button" role="tab" aria-selected="true" aria-controls="metronome-panel" data-sound-mode="metronome">Metronome</button>
+            <button class="mode-button" id="music-tab" type="button" role="tab" aria-selected="false" aria-controls="music-panel" data-sound-mode="music">Spotify</button>
+          </div>
+          <div id="tempo-settings">
+            <label class="tempo-heading" for="bpm-input">Tempo <span class="bpm-wrap"><input id="bpm-input" class="bpm-input" type="number" min="20" max="240" value="120" aria-label="Beats per minute" /> BPM</span></label>
+            <div class="tempo-control" aria-label="Adjust tempo">
+              <button class="icon-button" id="bpm-minus" type="button" aria-label="Decrease tempo">−</button>
+              <input id="bpm-slider" type="range" min="20" max="240" value="120" aria-label="Tempo" />
+              <button class="icon-button" id="bpm-plus" type="button" aria-label="Increase tempo">+</button>
+            </div>
+          </div>
+          <form class="spotify-form" id="spotify-form" hidden>
+            <label><span>Spotify URL</span><input id="spotify-input" type="url" inputmode="url" placeholder="https://open.spotify.com/..." autocomplete="off" /></label>
+            <button class="load-button" type="submit">Load</button>
+          </form>
+        </div>
+      </section>
+
+
+
+      <section class="timeline-section" aria-label="Session timeline">
+        <div class="timeline-types" role="group" aria-label="Session type">
+          <button type="button" data-session-type="work" aria-pressed="true"><span class="session-work-icon" aria-hidden="true"></span>Work</button>
+          <button type="button" data-session-type="break" aria-pressed="false"><img src="./assets/timeline/rest.svg" alt="" />Rest</button>
+          <button type="button" data-session-type="meeting" aria-pressed="false"><span class="session-meeting-icon" aria-hidden="true"></span>Meeting</button>
+        </div>
+        <p class="visually-hidden" id="timeline-note" role="status"></p>
+        <button class="session-count" id="session-count" type="button" aria-haspopup="dialog" aria-controls="chart-modal" aria-expanded="false">0 sessions</button>
+        <div class="timeline-marker" aria-hidden="true"><span>Now</span><img src="./assets/timeline/now.svg" alt="" /></div>
+        <div class="timeline-window"><div class="timeline-track" id="timeline-track" aria-hidden="true"></div></div>
+        <ol class="visually-hidden" id="timeline-history" aria-label="Completed sessions"></ol>
+      </section>
+    </main>
+
+    <div class="activity-popover" id="activity-popover" role="tooltip" hidden></div>
+
+    <div class="login-modal" id="login-modal" hidden>
+      <div class="login-dialog" role="dialog" aria-modal="true" aria-labelledby="login-title" aria-describedby="login-note">
+        <button class="login-close" id="login-close" type="button" aria-label="Close login"></button>
+        <form class="login-form" id="login-form">
+          <h2 id="login-title">Create local account</h2>
+          <label>
+            <span>Name</span>
+            <input id="login-name" type="text" maxlength="32" autocomplete="name" placeholder="Your name" required />
+          </label>
+          <p class="login-note" id="login-note">
+            Your name and focus history are stored only in this browser on this device. They will not sync across devices and can be removed if browser site data is cleared.
+          </p>
+          <button class="login-submit" type="submit">Create account</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="chart-modal" id="chart-modal" hidden>
+      <div class="chart-dialog" role="dialog" aria-modal="true" aria-labelledby="chart-title">
+        <header class="chart-header">
+          <div>
+            <h2 id="chart-title">Time history</h2>
+            <span id="chart-subtitle">Today</span>
+          </div>
+          <button class="chart-close" id="chart-close" type="button" aria-label="Close chart"></button>
+        </header>
+
+        <div class="chart-summary">
+          <div><strong id="chart-total">0</strong><span class="chart-total-detail" id="chart-total-detail"></span></div>
+          <label class="chart-range" for="chart-range-select">
+            <select id="chart-range-select" aria-label="Performance range">
+              <option value="today">Today</option>
+              <option value="previous">Previous day</option>
+              <option value="last5">Last 5 days</option>
+              <option value="last30">Last 30 days</option>
+            </select>
+          </label>
+        </div>
+        <div class="analytics-activity" hidden>
+          <span id="history-total" class="analytics-activity-count" aria-live="polite">0 entries</span>
+          <div class="analytics-actions" role="group" aria-label="Log time">
+            <button id="tally-remove" type="button" aria-label="Remove latest time entry">− Undo</button>
+            <button id="log-work" type="button">Log work</button>
+            <button id="log-meeting" type="button">Log meeting</button>
+            <button id="log-break" type="button">Log rest</button>
+          </div>
+          <div id="mini-chart-button" class="analytics-hourly" role="group" aria-label="Activity history"><div id="hour-grid" class="hour-grid"></div></div>
+        </div>
+        <div class="chart-types" role="group" aria-label="Chart lines">
+          <button class="tally-type" data-chart-type="work" type="button" aria-pressed="true"><span class="work-symbol" aria-hidden="true">|</span> Work</button>
+          <button class="tally-type" data-chart-type="meeting" type="button" aria-pressed="true"><span class="meeting-symbol" aria-hidden="true"></span> Meeting</button>
+          <button class="tally-type" data-chart-type="break" type="button" aria-pressed="true"><span class="break-symbol" aria-hidden="true"></span> Break</button>
+        </div>
+        <svg class="large-chart" id="large-chart" viewBox="0 0 720 300" role="img" aria-label="Work ticks and breaks by half hour"></svg>
+        <section class="chart-history" aria-labelledby="chart-history-title">
+          <h3 id="chart-history-title">History</h3>
+          <div class="chart-history-list" id="chart-history-list"></div>
+        </section>
+      </div>
+    </div>
+
+    <dialog id="achievements-dialog" class="achievements-dialog" aria-labelledby="achievements-title">
+      <header class="achievements-header"><div><h2 id="achievements-title">Achievements</h2><p id="achievements-count"></p></div><button id="achievements-close" class="achievement-close" aria-label="Close achievements" type="button"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg></button></header>
+      <ul id="achievements-list" class="achievements-list"></ul>
+    </dialog>
+    <dialog id="achievement-unlock" class="achievement-unlock" aria-labelledby="unlock-title" aria-describedby="unlock-pun unlock-description">
+      <span class="unlock-eyebrow">Achievement unlocked</span>
+      <span id="unlock-icon" class="achievement-icon" aria-hidden="true"></span>
+      <h2 id="unlock-title"></h2><p id="unlock-pun"></p><p id="unlock-description"></p>
+      <button id="unlock-ok" type="button" autofocus>OK</button>
+    </dialog>
+
+    <script type="module" src="./app.js?v=main-screen-redesign"></script>
+  </body>
+</html>

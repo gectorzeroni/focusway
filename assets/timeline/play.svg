@@ -1,0 +1,7 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="95" height="95" viewBox="0 0 95 95" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Play/pause button">
+<rect x="0.5" y="0.5" width="94" height="94" rx="11.5" fill="white"/>
+<rect x="0.5" y="0.5" width="94" height="94" rx="11.5" stroke="black"/>
+<path id="&#226;&#150;&#182;&#239;&#184;&#142;" d="M40.5569 61.2333C38.5577 62.4471 36 61.0078 36 58.6689V35.3311C36 32.9922 38.5577 31.5529 40.5569 32.7667L59.7763 44.4356C61.7004 45.6038 61.7004 48.3962 59.7763 49.5644L40.5569 61.2333Z" fill="black"/>
+</g>
+</svg>

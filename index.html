@@ -3,15 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Timer / Metronome</title>
+    <title>Focusway</title>
     <link rel="icon" href="./Favicon%20pack/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="./Favicon%20pack/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="./Favicon%20pack/favicon-16x16.png" />
     <link rel="apple-touch-icon" href="./Favicon%20pack/apple-touch-icon.png" />
     <link rel="manifest" href="./site.webmanifest" />
     <link rel="stylesheet" href="./styles.css?v=main-screen-redesign" />
+    <link rel="stylesheet" href="./timeline.css" />
   </head>
-  <body>
+  <body data-layout="timeline">
     <main class="app" aria-label="Timer and sound workspace">
       <header class="top-bar">
         <button class="login-button" id="login-button" type="button">Log in</button>
@@ -40,7 +41,7 @@
             class="readout timer-editor"
             id="timer-display"
             role="textbox"
-            aria-label="Timer duration"
+            aria-label="Timer duration, enter minutes or minutes and seconds"
             aria-live="polite"
             aria-multiline="false"
             contenteditable="true"
@@ -126,19 +127,17 @@
 
 
 
-      <section class="performance-bar" aria-label="Activity">
-        <div class="activity-toolbar">
-          <span class="activity-count" id="history-total" aria-live="polite">0 entries</span>
-          <div class="activity-actions" role="group" aria-label="Log time">
-            <button class="activity-action" id="tally-remove" type="button" aria-label="Remove latest time entry" title="Remove latest time entry"><span aria-hidden="true">−</span></button>
-            <button class="activity-action" id="log-work" type="button" aria-label="Log work" title="Log work"><span class="log-work-symbol" aria-hidden="true"></span></button>
-            <button class="activity-action" id="log-meeting" type="button" aria-label="Log meeting" title="Log meeting"><span class="log-meeting-symbol" aria-hidden="true"></span></button>
-            <button class="activity-action" id="log-break" type="button" aria-label="Log rest" title="Log rest"><span class="log-break-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
-          </div>
+      <section class="timeline-section" aria-label="Session timeline">
+        <div class="timeline-types" role="group" aria-label="Session type">
+          <button type="button" data-session-type="work" aria-pressed="true"><span class="session-work-icon" aria-hidden="true"></span>Work</button>
+          <button type="button" data-session-type="break" aria-pressed="false"><img src="./assets/timeline/rest.svg" alt="" />Rest</button>
+          <button type="button" data-session-type="meeting" aria-pressed="false"><span class="session-meeting-icon" aria-hidden="true"></span>Meeting</button>
         </div>
-        <div class="mini-chart-button" id="mini-chart-button" role="group" tabindex="-1" aria-label="Activity history">
-          <div class="hour-grid" id="hour-grid"></div>
-        </div>
+        <p class="visually-hidden" id="timeline-note" role="status"></p>
+        <button class="session-count" id="session-count" type="button" aria-haspopup="dialog" aria-controls="chart-modal" aria-expanded="false">0 sessions</button>
+        <div class="timeline-marker" aria-hidden="true"><span>Now</span><img src="./assets/timeline/now.svg" alt="" /></div>
+        <div class="timeline-window"><div class="timeline-track" id="timeline-track" aria-hidden="true"></div></div>
+        <ol class="visually-hidden" id="timeline-history" aria-label="Completed sessions"></ol>
       </section>
     </main>
 
@@ -181,6 +180,16 @@
               <option value="last30">Last 30 days</option>
             </select>
           </label>
+        </div>
+        <div class="analytics-activity" hidden>
+          <span id="history-total" class="analytics-activity-count" aria-live="polite">0 entries</span>
+          <div class="analytics-actions" role="group" aria-label="Log time">
+            <button id="tally-remove" type="button" aria-label="Remove latest time entry">− Undo</button>
+            <button id="log-work" type="button">Log work</button>
+            <button id="log-meeting" type="button">Log meeting</button>
+            <button id="log-break" type="button">Log rest</button>
+          </div>
+          <div id="mini-chart-button" class="analytics-hourly" role="group" aria-label="Activity history"><div id="hour-grid" class="hour-grid"></div></div>
         </div>
         <div class="chart-types" role="group" aria-label="Chart lines">
           <button class="tally-type" data-chart-type="work" type="button" aria-pressed="true"><span class="work-symbol" aria-hidden="true">|</span> Work</button>
