@@ -129,19 +129,21 @@
 
       <section class="timeline-section" aria-label="Session timeline">
         <div class="timeline-types" role="group" aria-label="Session type">
-          <button type="button" data-session-type="work" aria-pressed="true"><span class="session-work-icon" aria-hidden="true"></span>Work</button>
-          <button type="button" data-session-type="break" aria-pressed="false"><img src="./assets/timeline/rest.svg" alt="" />Rest</button>
-          <button type="button" data-session-type="meeting" aria-pressed="false"><span class="session-meeting-icon" aria-hidden="true"></span>Meeting</button>
+          <button type="button" data-session-type="work" aria-pressed="true" aria-keyshortcuts="1" title="Work (1)"><span class="session-work-icon" aria-hidden="true"></span>Work</button>
+          <button type="button" data-session-type="break" aria-pressed="false" aria-keyshortcuts="2" title="Rest (2)"><img src="./assets/timeline/rest.svg" alt="" />Rest</button>
+          <button type="button" data-session-type="meeting" aria-pressed="false" aria-keyshortcuts="3" title="Meeting (3)"><span class="session-meeting-icon" aria-hidden="true"></span>Meeting</button>
         </div>
         <p class="visually-hidden" id="timeline-note" role="status"></p>
         <button class="session-count" id="session-count" type="button" aria-haspopup="dialog" aria-controls="chart-modal" aria-expanded="false">0 sessions</button>
-        <div class="timeline-marker" aria-hidden="true"><span>Now</span><img src="./assets/timeline/now.svg" alt="" /></div>
-        <div class="timeline-window"><div class="timeline-track" id="timeline-track" aria-hidden="true"></div></div>
+        <div class="timeline-marker" aria-hidden="true"><span id="timeline-marker-label">Now</span><img src="./assets/timeline/now.svg" alt="" /></div>
+        <div class="timeline-window" tabindex="0" role="region" aria-label="Session timeline, scroll horizontally to explore"><div class="timeline-track" id="timeline-track"></div></div>
+        <div class="timeline-tooltip" id="timeline-tooltip" role="tooltip" hidden></div>
         <ol class="visually-hidden" id="timeline-history" aria-label="Completed sessions"></ol>
       </section>
     </main>
 
     <div class="activity-popover" id="activity-popover" role="tooltip" hidden></div>
+    <div class="chart-segment-popover" id="chart-segment-popover" role="tooltip" hidden></div>
 
     <div class="login-modal" id="login-modal" hidden>
       <div class="login-dialog" role="dialog" aria-modal="true" aria-labelledby="login-title" aria-describedby="login-note">
@@ -172,14 +174,21 @@
 
         <div class="chart-summary">
           <div><strong id="chart-total">0</strong><span class="chart-total-detail" id="chart-total-detail"></span></div>
-          <label class="chart-range" for="chart-range-select">
-            <select id="chart-range-select" aria-label="Performance range">
+          <div class="chart-range chart-range-custom">
+            <select id="chart-range-select" aria-label="Performance range" hidden>
               <option value="today">Today</option>
               <option value="previous">Previous day</option>
               <option value="last5">Last 5 days</option>
               <option value="last30">Last 30 days</option>
             </select>
-          </label>
+            <button class="chart-range-trigger" id="chart-range-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="chart-range-options"><span>Today</span><span class="chart-range-chevron" aria-hidden="true"></span></button>
+            <div class="chart-range-options" id="chart-range-options" role="listbox" aria-label="Performance range" inert>
+              <button type="button" role="option" data-range="today" aria-selected="true">Today</button>
+              <button type="button" role="option" data-range="previous" aria-selected="false">Previous day</button>
+              <button type="button" role="option" data-range="last5" aria-selected="false">Last 5 days</button>
+              <button type="button" role="option" data-range="last30" aria-selected="false">Last 30 days</button>
+            </div>
+          </div>
         </div>
         <div class="analytics-activity" hidden>
           <span id="history-total" class="analytics-activity-count" aria-live="polite">0 entries</span>
@@ -191,12 +200,12 @@
           </div>
           <div id="mini-chart-button" class="analytics-hourly" role="group" aria-label="Activity history"><div id="hour-grid" class="hour-grid"></div></div>
         </div>
-        <div class="chart-types" role="group" aria-label="Chart lines">
+        <div class="chart-types" role="group" aria-label="Chart activities">
           <button class="tally-type" data-chart-type="work" type="button" aria-pressed="true"><span class="work-symbol" aria-hidden="true">|</span> Work</button>
           <button class="tally-type" data-chart-type="meeting" type="button" aria-pressed="true"><span class="meeting-symbol" aria-hidden="true"></span> Meeting</button>
           <button class="tally-type" data-chart-type="break" type="button" aria-pressed="true"><span class="break-symbol" aria-hidden="true"></span> Break</button>
         </div>
-        <svg class="large-chart" id="large-chart" viewBox="0 0 720 300" role="img" aria-label="Work ticks and breaks by half hour"></svg>
+        <svg class="large-chart" id="large-chart" viewBox="0 0 720 300" role="group" aria-label="Timed sessions by hour"></svg>
         <section class="chart-history" aria-labelledby="chart-history-title">
           <h3 id="chart-history-title">History</h3>
           <div class="chart-history-list" id="chart-history-list"></div>

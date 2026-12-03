@@ -8,15 +8,15 @@ import {
   readTimelineSessions,
 } from '../scripts/timeline.js';
 
-test('each pair represents 2.5 minutes, so fifteen minutes contains six pairs', () => {
-  assert.equal(TIMELINE_UNIT_SECONDS, 2.5 * 60);
-  assert.equal(timelineSegmentWidth(150), TIMELINE_UNIT_WIDTH);
-  assert.equal(timelineSegmentWidth(15 * 60), 6 * TIMELINE_UNIT_WIDTH);
-  assert.equal(timelineSegmentWidth(30 * 60), 12 * TIMELINE_UNIT_WIDTH);
+test('each column represents two minutes', () => {
+  assert.equal(TIMELINE_UNIT_SECONDS, 2 * 60);
+  assert.equal(timelineSegmentWidth(120), TIMELINE_UNIT_WIDTH);
+  assert.equal(timelineSegmentWidth(15 * 60), 7.5 * TIMELINE_UNIT_WIDTH);
+  assert.equal(timelineSegmentWidth(30 * 60), 15 * TIMELINE_UNIT_WIDTH);
 });
 
 test('custom durations and elapsed progress use the same proportional time scale', () => {
-  assert.equal(timelineSegmentWidth(75), TIMELINE_UNIT_WIDTH / 2);
+  assert.equal(timelineSegmentWidth(60), TIMELINE_UNIT_WIDTH / 2);
   assert.equal(timelineSegmentWidth(0), 0);
   const duration = 30 * 60;
   const progress = timelineProgress({ duration, remaining: 15 * 60, running: false });
