@@ -18,7 +18,8 @@ import {
   todayKey,
 } from './scripts/performance-store.js';
 import { playSoundEffect } from './scripts/sound-effects.js';
-import { createTimelineView } from './scripts/timeline.js';
+import { createTimelineView, readTimelineSessions } from './scripts/timeline.js';
+import { aggregateTimelineSessions } from './scripts/timeline-chart.js';
 
 const timerPane = document.querySelector('.timer-pane');
 const timerDisplay = document.querySelector('#timer-display');
@@ -58,6 +59,10 @@ const chartTotal = document.querySelector('#chart-total');
 const chartFilters = [...document.querySelectorAll('[data-chart-type]')];
 const visibleChartTypes = new Set(['work', 'break', 'meeting']);
 const chartRangeSelect = document.querySelector('#chart-range-select');
+const chartRangeTrigger = document.querySelector('#chart-range-trigger');
+const chartRangeOptions = document.querySelector('#chart-range-options');
+const chartSegmentPopover = document.querySelector('#chart-segment-popover');
+let chartRangeInput = 'pointer';
 const largeChart = document.querySelector('#large-chart');
 const chartHistoryList = document.querySelector('#chart-history-list');
 
@@ -712,7 +717,108 @@ function chartConfigForRange(range, sourceDays = performanceDays, type = 'work')
   };
 }
 
+function formatChartDuration(seconds) {
+  const minutes = Math.round(seconds / 60);
+  if (seconds > 0 && minutes === 0) return '<1 min';
+  const hours = Math.floor(minutes / 60);
+  return hours ? `${hours}h ${minutes % 60}m` : `${minutes} min`;
+}
+
+function syncChartRange() {
+  if (!chartRangeTrigger || !chartRangeOptions) return;
+  const options = [...chartRangeOptions.querySelectorAll('[data-range]')];
+  options.forEach((option) => option.setAttribute('aria-selected', String(option.dataset.range === chartRange)));
+  chartRangeTrigger.querySelector('span').textContent = options.find((option) => option.dataset.range === chartRange)?.textContent || 'Today';
+}
+
+function setChartRangeOpen(open, restoreFocus = false) {
+  if (!chartRangeTrigger || !chartRangeOptions) return;
+  chartRangeOptions.dataset.instant = String(chartRangeInput === 'keyboard');
+  chartRangeTrigger.setAttribute('aria-expanded', String(open));
+  chartRangeOptions.inert = !open;
+  chartRangeOptions.dataset.open = String(open);
+  if (open) chartRangeOptions.querySelector('[aria-selected="true"]')?.focus();
+  else if (restoreFocus) chartRangeTrigger.focus();
+}
+
+function hideChartSegmentPopover() {
+  if (chartSegmentPopover) chartSegmentPopover.hidden = true;
+}
+
+function showChartSegmentPopover(segment) {
+  if (!chartSegmentPopover || !segment?.dataset.details) return;
+  chartSegmentPopover.textContent = segment.dataset.details;
+  chartSegmentPopover.hidden = false;
+  const rect = segment.getBoundingClientRect();
+  const tip = chartSegmentPopover.getBoundingClientRect();
+  chartSegmentPopover.style.left = `${clamp(rect.left + rect.width / 2 - tip.width / 2, 8, window.innerWidth - tip.width - 8)}px`;
+  chartSegmentPopover.style.top = `${Math.max(8, rect.top - tip.height - 8)}px`;
+}
+
+function renderTimelineChart() {
+  hideChartSegmentPopover();
+  const sessions = readTimelineSessions(readStoredValue('focusway.timelineSessions'));
+  const { bins, days, hourly, sample } = aggregateTimelineSessions(sessions, chartRange);
+  const types = ['work', 'meeting', 'break'].filter((type) => visibleChartTypes.has(type));
+  const names = { work: 'Work', meeting: 'Meeting', break: 'Rest' };
+  const totals = Object.fromEntries(types.map((type) => [type, bins.reduce((sum, bin) => sum + bin[type], 0)]));
+  const max = Math.max(hourly ? 3600 : 1, ...bins.map((bin) => types.reduce((sum, type) => sum + bin[type], 0)));
+  const width = 720;
+  const top = 28;
+  const bottom = 258;
+  const step = width / bins.length;
+  const barWidth = Math.min(36, step * 0.7);
+  clearSvg(largeChart);
+  largeChart.__chartMeta = null;
+  largeChart.classList.toggle('is-empty', !types.some((type) => totals[type] > 0));
+  for (let line = 0; line <= 4; line += 1) {
+    const y = top + (bottom - top) * line / 4;
+    largeChart.appendChild(makeSvgElement('line', { class: 'chart-grid', x1: 0, y1: y, x2: width, y2: y }));
+  }
+  const scaleLabel = makeSvgElement('text', { class: 'chart-label', x: width, y: top - 8, 'text-anchor': 'end' });
+  scaleLabel.textContent = formatChartDuration(max);
+  largeChart.appendChild(scaleLabel);
+  bins.forEach((bin, index) => {
+    const x = index * step + (step - barWidth) / 2;
+    const label = hourly ? `${String(index).padStart(2, '0')}:00–${String((index + 1) % 24).padStart(2, '0')}:00` : formatShortDate(days[index]);
+    const details = `${label}: ${types.map((type) => `${names[type]} ${formatChartDuration(bin[type])}`).join(', ')}${sample ? ', sample data' : ''}`;
+    const group = makeSvgElement('g', { class: 'chart-bar', role: 'group', 'aria-label': details });
+    group.appendChild(makeSvgElement('rect', { class: 'chart-bar-target', x: index * step, y: top, width: step, height: bottom - top }));
+    let y = bottom;
+    types.forEach((type) => {
+      const height = bin[type] / max * (bottom - top);
+      if (height <= 0) return;
+      y -= height;
+      const segmentDetails = `${label} · ${names[type]}\n${formatChartDuration(bin[type])}${sample ? ' · Sample' : ''}`;
+      const rect = makeSvgElement('rect', { class: `chart-bar-segment chart-bar-${type}`, x, y, width: barWidth, height, tabindex: 0, role: 'img', 'aria-label': segmentDetails.replace('\n', ', '), 'aria-describedby': 'chart-segment-popover' });
+      rect.dataset.details = segmentDetails;
+      group.appendChild(rect);
+    });
+    largeChart.appendChild(group);
+    const showLabel = hourly ? index % 6 === 0 : (bins.length <= 5 || index % 7 === 0 || index === bins.length - 1);
+    if (showLabel) {
+      const text = makeSvgElement('text', { class: 'chart-label', x: index * step + step / 2, y: 286, 'text-anchor': 'middle' });
+      text.textContent = hourly ? String(index).padStart(2, '0') : formatShortDate(days[index]);
+      largeChart.appendChild(text);
+    }
+  });
+  const total = types.reduce((sum, type) => sum + totals[type], 0);
+  chartTotal.textContent = formatChartDuration(total);
+  chartTotal.setAttribute('aria-label', `${formatChartDuration(total)} timed sessions${sample ? ', sample data' : ''}`);
+  document.querySelector('#chart-total-detail').textContent = `${sample ? 'Sample data · ' : ''}${types.map((type) => `${names[type]} ${formatChartDuration(totals[type])}`).join(' · ')}`;
+  largeChart.setAttribute('aria-label', `${sample ? 'Sample ' : ''}timed sessions by ${hourly ? 'hour' : 'day'}, stacked by activity`);
+  chartSubtitle.textContent = chartRange === 'today' ? `${formatPerformanceDate()} · today` : chartRange === 'previous' ? `${formatPerformanceDate(days[0])} · previous day` : `Last ${days.length} days`;
+  chartRangeSelect.value = chartRange;
+  syncChartRange();
+  chartFilters.forEach((button) => {
+    const active = visibleChartTypes.has(button.dataset.chartType);
+    button.setAttribute('aria-pressed', String(active));
+    button.disabled = active && visibleChartTypes.size === 1;
+  });
+}
+
 function renderModalChart() {
+  if (document.body.dataset.layout === 'timeline') { renderTimelineChart(); return; }
   const work = { ...chartConfigForRange(chartRange), type: 'work' };
   const rest = { ...chartConfigForRange(chartRange, breakDays, 'break'), type: 'break' };
   const meeting = { ...chartConfigForRange(chartRange, meetingDays, 'meeting'), type: 'meeting' };
@@ -739,6 +845,7 @@ function renderChartHistory() {
 
   const keys = new Set([...Object.keys(performanceDays), ...Object.keys(breakDays), ...Object.keys(meetingDays)]);
   keys.add(todayKey());
+  const maxCount = Math.max(1, ...[...keys].map((key) => marksForDay(key).length + (breakDays[key] || []).length + (meetingDays[key] || []).length));
 
   [...keys]
     .sort((a, b) => b.localeCompare(a))
@@ -774,7 +881,32 @@ function renderChartHistory() {
         times.appendChild(meetingTimes);
       }
 
-      row.append(date, total, times);
+      if (document.body.dataset.layout === 'timeline') {
+        const values = { work: count, meeting: meetings.length, break: breaks.length };
+        const sum = values.work + values.meeting + values.break;
+        row.appendChild(date);
+        if (sum) {
+          const bar = document.createElement('span');
+          bar.className = 'history-breakdown';
+          bar.style.width = `${sum / maxCount * 100}%`;
+          bar.setAttribute('role', 'img');
+          const description = `${count} work ${count === 1 ? 'tick' : 'ticks'}, ${meetings.length} ${meetings.length === 1 ? 'meeting' : 'meetings'}, ${breaks.length} ${breaks.length === 1 ? 'break' : 'breaks'}`;
+          bar.setAttribute('aria-label', description);
+          bar.title = description;
+          for (const type of ['work', 'meeting', 'break']) {
+            if (!values[type]) continue;
+            const piece = document.createElement('span');
+            piece.className = `history-breakdown-${type}`;
+            piece.style.flexGrow = values[type];
+            bar.appendChild(piece);
+          }
+          const barSlot = document.createElement('span');
+          barSlot.className = 'history-breakdown-slot';
+          barSlot.appendChild(bar);
+          row.appendChild(barSlot);
+          row.appendChild(times);
+        }
+      } else row.append(date, total, times);
       chartHistoryList.appendChild(row);
     });
 }
@@ -938,6 +1070,8 @@ function openChartModal(event) {
 function closeChartModal() {
   if (chartModal.hidden) return;
 
+  setChartRangeOpen(false);
+  hideChartSegmentPopover();
   chartModal.classList.remove('is-open');
   sessionCountButton?.setAttribute('aria-expanded', 'false');
   chartCloseTimer = window.setTimeout(() => {
@@ -1221,6 +1355,53 @@ chartRangeSelect.addEventListener('change', () => {
   playSoundEffect('page');
 });
 
+document.addEventListener('pointerdown', () => { chartRangeInput = 'pointer'; }, true);
+document.addEventListener('keydown', () => { chartRangeInput = 'keyboard'; }, true);
+chartRangeTrigger?.addEventListener('click', () => setChartRangeOpen(chartRangeOptions.inert));
+chartRangeTrigger?.addEventListener('keydown', (event) => {
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    setChartRangeOpen(true);
+  }
+});
+chartRangeOptions?.addEventListener('click', (event) => {
+  const option = event.target.closest('[data-range]');
+  if (!option) return;
+  chartRangeSelect.value = option.dataset.range;
+  chartRangeSelect.dispatchEvent(new Event('change'));
+  setChartRangeOpen(false, true);
+});
+chartRangeOptions?.addEventListener('keydown', (event) => {
+  const options = [...chartRangeOptions.querySelectorAll('[data-range]')];
+  const index = options.indexOf(document.activeElement);
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    setChartRangeOpen(false, true);
+  } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+    event.preventDefault();
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+    options[next].focus();
+  }
+});
+document.addEventListener('pointerdown', (event) => {
+  if (chartRangeOptions && !event.target.closest('.chart-range-custom')) setChartRangeOpen(false);
+});
+chartRangeOptions?.addEventListener('focusout', (event) => {
+  if (!event.currentTarget.parentElement.contains(event.relatedTarget)) setChartRangeOpen(false);
+});
+
+largeChart.addEventListener('pointerover', (event) => {
+  if (event.pointerType !== 'touch' && event.target.matches('.chart-bar-segment')) showChartSegmentPopover(event.target);
+});
+largeChart.addEventListener('pointerout', (event) => {
+  if (event.target.matches('.chart-bar-segment') && event.target !== event.relatedTarget) hideChartSegmentPopover();
+});
+largeChart.addEventListener('focusin', (event) => {
+  if (event.target.matches('.chart-bar-segment')) showChartSegmentPopover(event.target);
+});
+largeChart.addEventListener('focusout', hideChartSegmentPopover);
+chartModal.addEventListener('scroll', hideChartSegmentPopover, true);
 largeChart.addEventListener('mousemove', (event) => updateChartHover(largeChart, event));
 largeChart.addEventListener('mouseleave', () => hideChartHover(largeChart));
 
