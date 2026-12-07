@@ -6,6 +6,7 @@ import {
   timelineSegmentWidth,
   timelineProgress,
   readTimelineSessions,
+  finishPartialSession,
 } from '../scripts/timeline.js';
 
 test('each column represents two minutes', () => {
@@ -13,6 +14,15 @@ test('each column represents two minutes', () => {
   assert.equal(timelineSegmentWidth(120), TIMELINE_UNIT_WIDTH);
   assert.equal(timelineSegmentWidth(15 * 60), 7.5 * TIMELINE_UNIT_WIDTH);
   assert.equal(timelineSegmentWidth(30 * 60), 15 * TIMELINE_UNIT_WIDTH);
+});
+
+test('ending an unfinished session preserves only elapsed time', () => {
+  const active = { type: 'work', duration: 1800, startedAt: 1000 };
+  const paused = { duration: 1800, remaining: 180, running: false };
+  assert.deepEqual(finishPartialSession(active, paused, 1621000), {
+    ...active, duration: 1620, completedAt: 1621000,
+  });
+  assert.equal(finishPartialSession(active, { ...paused, remaining: 1800 }, 1000), null);
 });
 
 test('custom durations and elapsed progress use the same proportional time scale', () => {

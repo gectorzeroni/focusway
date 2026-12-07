@@ -15,6 +15,11 @@ export function timelineProgress(state, now = Date.now()) {
   return Math.min(1, Math.max(0, 1 - remaining / state.duration));
 }
 
+export function finishPartialSession(active, state, completedAt = Date.now()) {
+  const duration = active.duration * timelineProgress(state, completedAt);
+  return duration > 0 ? { ...active, duration, completedAt } : null;
+}
+
 export function readTimelineSessions(value) {
   try {
     const sessions = JSON.parse(value);
@@ -42,6 +47,7 @@ export function createTimelineView({ onComplete, onTypeChange }) {
   let sessions = readTimelineSessions(readStoredValue(STORAGE_KEY));
   let selectedType = 'work';
   let active = null;
+  let pausedAt = null;
   let activeElement = null;
   let latestState;
   let day = todayKey();
@@ -142,18 +148,28 @@ export function createTimelineView({ onComplete, onTypeChange }) {
       render();
     }
     if (state.status === 'Ready' && active) {
+      const completed = finishPartialSession(active, state, pausedAt ?? Date.now());
+      if (completed) {
+        sessions = [...sessions, completed].slice(-1000);
+        storeValue(STORAGE_KEY, JSON.stringify(sessions));
+        onComplete(completed.type, completed.completedAt);
+      }
       active = null;
+      pausedAt = null;
       render();
     }
     if (state.running && !active) {
       active = { type: selectedType, duration: state.duration, startedAt: Date.now() };
       render();
     }
+    if (active && state.running) pausedAt = null;
+    else if (active && state.status !== 'Done' && pausedAt === null) pausedAt = Date.now();
     if (state.status === 'Done' && active) {
       const completed = { ...active, completedAt: state.endsAt };
       sessions = [...sessions, completed].slice(-1000);
       storeValue(STORAGE_KEY, JSON.stringify(sessions));
       active = null;
+      pausedAt = null;
       render();
       onComplete(completed.type, completed.completedAt);
     }
@@ -229,5 +245,5 @@ export function createTimelineView({ onComplete, onTypeChange }) {
     render();
     if (latestState) update(latestState);
   }
-  return { update, removeSession };
+  return { update, removeSession, getSelectedType: () => selectedType };
 }

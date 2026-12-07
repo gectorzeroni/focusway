@@ -321,7 +321,8 @@ function startTimer() {
     timerStatus.textContent = 'Running';
     timerPane.classList.add('is-running');
     setToggleState(timerToggle, true, 'Pause timer', 'Start timer');
-    const metronomeWillStart = soundMode === 'metronome' && !metroRunning;
+    const metronomeWillStart = soundMode === 'metronome' && !metroRunning
+      && timelineView?.getSelectedType() !== 'meeting';
     if (soundMode !== 'metronome') {
       playSoundEffect('ready');
     }
